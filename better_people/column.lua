@@ -12,7 +12,7 @@ end
 local function draw_list(w,x,y,width,height,people,ctx)
 region(x,y,width,height)
 if#people==0 then
-local lines=ui.wrap(L("Nobody is known on this map."),width-16)
+local lines=ui.wrap(P.filter_on()and L("Nobody here deals in what is ticked.")or L("Nobody is known on this map."),width-16)
 local at=y+math.floor(height/2)-#lines*theme.line()
 for _,line in ipairs(lines)do
 art.centred(x,at,width,line,{0.45,0.40,0.28,1})
@@ -45,7 +45,8 @@ end
 end
 P.draw_icon(entry,x+6+kIcon/2,at+kRow/2,kIcon)
 local services=P.service_words(entry.person)
-local right=services[1]
+local matched=P.matched_words(entry.person)
+local right=matched[1]or services[1]
 local right_w=right and(theme.measure(right)+8)or 0
 local text_x=x+12+kIcon
 local text_y=at+math.floor((kRow-theme.line())/2)
@@ -178,7 +179,7 @@ end
 local map=ctx.map
 if not map then return end
 if map.id~=last_map then list_scroll,last_map=0,map.id end
-local people=P.on(map.id)
+local people=P.shown(map.id)
 if P.reveal then
 P.reveal=nil
 for i,entry in ipairs(people)do
@@ -197,6 +198,7 @@ for i,line in ipairs(lines)do
 art.text(x,y+(i-1)*theme.line(),line,theme.goldenrod)
 end
 end
+note_h=note_h+P.draw_filter(w,x,y+note_h,width,ctx)
 local list_h=math.floor((height-note_h-kGap)*0.42)
 draw_list(w,x,y+note_h,width,list_h,people,ctx)
 local detail_y=y+note_h+list_h+kGap
@@ -205,5 +207,5 @@ end
 if big_map and big_map.column then
 big_map.column(ADDON,{title=function()return L("People")end,draw=draw})
 else
-tlom.log("map_people: this interface's big map takes no columns")
+tlom.log("better_people: this interface's big map takes no columns")
 end

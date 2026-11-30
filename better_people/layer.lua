@@ -8,7 +8,7 @@ if plot.which~="big"then return kMinimapSize end
 return math.max(kBigLeast,math.min(kBigMost,math.floor(kBigSize*plot.scale+0.5)))
 end
 if not(mapplot and mapplot.layer)then
-tlom.log("map_people: this interface's maps take no layers; update the game")
+tlom.log("better_people: this interface's maps take no layers; update the game")
 return
 end
 mapplot.layer(ADDON,function(plot)
@@ -16,7 +16,7 @@ local big=plot.which=="big"
 if big and not P.settings.big then return end
 if not big and not P.settings.minimap then return end
 if not plot.map then return end
-local people=P.on(plot.map.id)
+local people=P.shown(plot.map.id)
 if#people==0 then return end
 local size=size_for(plot)
 local half=size/2
