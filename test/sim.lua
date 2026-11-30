@@ -2,12 +2,12 @@
 local dir = arg[1]
 local P = {}
 local itemsdb = {
-  ["book-fireball"] = {kind = "book", image = 1}, ["book-heal"] = {kind = "book", image = 2},
-  ["plate"] = {kind = "armour", image = 3}, ["helm"] = {kind = "helmet", image = 4},
+  ["book-fireball"] = {kind = 7, image = 1}, ["book-heal"] = {kind = 7, image = 2},
+  ["plate"] = {kind = 2, image = 3}, ["helm"] = {kind = 3, image = 4}, ["gem"] = {kind = 30, image = 5},
 }
 local npcs = {
   [1] = {x = 1, y = 1, sells = {"book-fireball", "book-heal"}, buys = {}, services = {}, teaches = {}},
-  [2] = {x = 2, y = 2, sells = {"plate", "helm"}, buys = {"book"}, services = {}, teaches = {}},
+  [2] = {x = 2, y = 2, sells = {"plate", "helm", "gem"}, buys = {7}, services = {}, teaches = {}},
   [3] = {x = 3, y = 3, sells = {}, buys = {}, services = {"Repairs"}, teaches = {}},
   [4] = {x = 4, y = 4, sells = {}, buys = {}, services = {}, teaches = {}},
 }
@@ -21,7 +21,7 @@ addons = {use = function(id) return apis[id] end, api = function(id, t) apis[id]
 saved = {open = function() return {get = function(_, k, d) if store[k] ~= nil then return store[k] end return d end,
                                    set = function(_, k, v) store[k] = v end} end}
 locale = {current = function() return {language = "en"} end}
-item_kind = {book = 7, armour = 2, helmet = 3}
+item_kind = {book = 7, armour = 2, helmet = 3, socket_gem = 30}
 tooltip = {kind_name = function(n) return ({[7] = "Book", [2] = "Armour", [3] = "Helmet"})[n] end}
 items = {preview = function() return {} end}
 L = function(s, t) return (s:gsub("{(%w+)}", function(k) return tostring((t or {})[k]) end)) end
@@ -41,12 +41,12 @@ end
 local function who(list) local o = {} for _, e in ipairs(list) do o[#o + 1] = e.name end return table.concat(o, ", ") end
 print("no ticks:            ", who(SH.shown(1)))
 print("choices:             ", table.concat((function() local o = {} for _, k in ipairs(SH.choices(1)) do o[#o+1] = SH.word(k) end return o end)(), ", "))
-SH.settings.filter["kind:book"] = true
+SH.settings.filter["kind:7"] = true
 print("tick Book:           ", who(SH.shown(1)))
 SH.settings.filter_buys = true
 print("+ buys back:         ", who(SH.shown(1)))
 SH.settings.filter_buys = false
-SH.settings.filter["kind:armour"] = true
+SH.settings.filter["kind:2"] = true
 print("tick Book + Armour:  ", who(SH.shown(1)))
 SH.settings.filter = {["service:Repairs"] = true}
 print("tick Repairs:        ", who(SH.shown(1)))

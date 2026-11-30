@@ -19,9 +19,42 @@ function P.filter_on()
   return next(P.settings.filter) ~= nil
 end
 
+-- The guide's data gives an item's kind as the game's NUMBER for it (Book is
+-- 30-something, not "book"). item_kind maps names to numbers; turn it round.
+local kind_names = nil
+local function kind_name_of(number)
+  if kind_names == nil then
+    kind_names = {}
+    for name, n in pairs(item_kind or {}) do
+      if type(n) == "number" then kind_names[n] = name end
+    end
+  end
+  local word = tooltip.kind_name and tooltip.kind_name(number)
+  if word and word ~= "" then return word end
+  local name = kind_names[number]
+  if name then
+    name = name:gsub("_", " ")
+    return (name:gsub("^%l", string.upper))
+  end
+  return nil
+end
+
+-- People on the Map's own word for a kind (its "Buys back" line) has the
+-- same trouble with numbers.
+local base_kind_word = P.kind_word
+function P.kind_word(kind)
+  local number = tonumber(kind)
+  if number then return kind_name_of(number) or L("Kind {n}", {n = number}) end
+  return base_kind_word(kind)
+end
+
 function P.word(key)
   local kind = key:match("^kind:(.+)$")
-  if kind then return P.kind_word(kind) end
+  if kind then
+    local number = tonumber(kind)
+    if number then return kind_name_of(number) or L("Kind {n}", {n = number}) end
+    return P.kind_word(kind)
+  end
   local service = key:match("^service:(.+)$")
   if service then return L(service) end
   return key
@@ -135,24 +168,36 @@ function P.draw_filter(w, x, y, width, ctx)
   if not P.filter_open then return bar + 4 end
 
   local keys = P.choices(ctx.map.id)
-  local col_w = math.floor((width - 8) / 2)
-  local row_h = math.floor(line * 1.5)
-  local at = y + bar + 4
+  local row_h = line + 6
+  local at = y + bar + 2
   if #keys == 0 then
     art.text(x, at, L("Nobody here trades in anything."), theme.grey)
     return bar + 4 + row_h
   end
-  for i, key in ipairs(keys) do
-    local col = (i - 1) % 2
-    local row = math.floor((i - 1) / 2)
-    local cx, cy = x + col * (col_w + 8), at + row * row_h
-    if ui.checkbox({x = cx, y = cy, checked = P.settings.filter[key] == true,
-                    text = ui.elide(P.word(key), col_w - 20), owner = w.id}) then
-      P.settings.filter[key] = (not P.settings.filter[key]) or nil
-      changed()
+  local across = math.max(2, math.min(4, math.floor(width / 150)))
+  local col_w = math.floor((width - (across - 1) * 6) / across)
+  local function group(title, list)
+    if #list == 0 then return end
+    art.text(x, at, title, theme.goldenrod)
+    at = at + line + 2
+    for i, key in ipairs(list) do
+      local col = (i - 1) % across
+      local cx = x + col * (col_w + 6)
+      local cy = at + math.floor((i - 1) / across) * row_h
+      if ui.checkbox({x = cx, y = cy, checked = P.settings.filter[key] == true,
+                      text = ui.elide(P.word(key), col_w - 22), owner = w.id}) then
+        P.settings.filter[key] = (not P.settings.filter[key]) or nil
+        changed()
+      end
     end
+    at = at + math.ceil(#list / across) * row_h + 2
   end
-  at = at + math.ceil(#keys / 2) * row_h + 2
+  local goods, services = {}, {}
+  for _, key in ipairs(keys) do
+    if key:sub(1, 5) == "kind:" then goods[#goods + 1] = key else services[#services + 1] = key end
+  end
+  group(L("Sells"), goods)
+  group(L("Services"), services)
   if ui.checkbox({x = x, y = at, checked = P.settings.filter_buys,
                   text = L("Count what their shop buys back too"), owner = w.id}) then
     P.settings.filter_buys = not P.settings.filter_buys
